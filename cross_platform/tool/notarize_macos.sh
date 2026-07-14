@@ -166,16 +166,7 @@ log "Verifying signed app"
 codesign --verify --deep --strict --verbose=2 "$APP"
 
 log "Creating DMG"
-rm -rf "$STAGE" "$DMG"
-mkdir -p "$STAGE"
-ditto "$APP" "$STAGE/${APP_NAME}.app"
-ln -s /Applications "$STAGE/Applications"
-hdiutil create \
-  -volname "$APP_NAME" \
-  -srcfolder "$STAGE" \
-  -ov \
-  -format UDZO \
-  "$DMG"
+"$ROOT/tool/create_macos_dmg.sh" "$APP" "$DMG"
 
 sign_path "$DMG"
 
