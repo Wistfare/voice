@@ -1,0 +1,8 @@
+# Default owners for everything. Update this if ownership moves to a different
+# Wistfare team.
+* @Wistfare/tiger
+
+# Frontend, backend, and platform engines are reviewed by the Wistfare team.
+/cross_platform/ @Wistfare/tiger
+/cross_platform/engines/macos_mlx/ @Wistfare/tiger
+/backend/ @Wistfare/tiger

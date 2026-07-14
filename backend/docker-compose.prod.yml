@@ -1,0 +1,73 @@
+name: voice-backend
+
+services:
+  api:
+    image: ${VOICE_IMAGE:?VOICE_IMAGE is required}
+    container_name: voice-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      VOICE_DATABASE_URL: postgresql+asyncpg://voice:${VOICE_POSTGRES_PASSWORD:?VOICE_POSTGRES_PASSWORD is required}@postgres:5432/voice
+    ports:
+      - "127.0.0.1:8091:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - internal
+      - edge
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 768m
+    cpus: 1.0
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: voice-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: voice
+      POSTGRES_USER: voice
+      POSTGRES_PASSWORD: ${VOICE_POSTGRES_PASSWORD:?VOICE_POSTGRES_PASSWORD is required}
+    volumes:
+      - voice-postgres-data:/var/lib/postgresql/data
+    networks:
+      - internal
+    shm_size: 128mb
+    mem_limit: 512m
+    cpus: 0.75
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U voice -d voice"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  voice-postgres-data:
+    name: voice-postgres-data
+
+networks:
+  internal:
+    name: voice-internal
+    internal: true
+  edge:
+    external: true
+    name: voice-edge
+

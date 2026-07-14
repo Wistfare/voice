@@ -1,0 +1,43 @@
+# build artifacts
+build/
+dist/
+*.dmg
+*.iconset/
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# private backend local state
+backend/.venv/
+backend/.ruff_cache/
+backend/.pytest_cache/
+backend/**/__pycache__/
+backend/*.egg-info/
+backend/.env
+backend/voice.db
+
+# flutter generated state
+cross_platform/.dart_tool/
+cross_platform/build/
+cross_platform/.flutter-plugins
+cross_platform/.flutter-plugins-dependencies
+cross_platform/.idea/
+cross_platform/*.iml
+
+# user data & private recordings — never commit
+session*.wav
+session*.jsonl
+session*.txt
+audio/
+worker.err.log
+voice.db
+
+# design exports & scratch
+design-exports/
+
+# macOS
+.DS_Store

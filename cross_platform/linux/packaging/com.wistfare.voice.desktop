@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Voice
+Comment=Private local dictation with optional cloud enhancement
+Exec=voice %U
+Icon=com.wistfare.voice
+Terminal=false
+Type=Application
+Categories=AudioVideo;Utility;Accessibility;
+MimeType=x-scheme-handler/voice;
+StartupWMClass=com.wistfare.voice
