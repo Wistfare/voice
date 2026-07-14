@@ -19,9 +19,35 @@ drag-to-Applications DMG. Build the unsigned local installer with:
 ./tool/package_macos.sh
 ```
 
-This produces `build/installer/macos/Voice.dmg`. Production release automation
-must sign the Flutter app bundle and nested frameworks, notarize the DMG, and
-staple the ticket before publishing it.
+This produces `build/installer/macos/Voice.dmg` for local smoke testing. Build a
+release-ready Developer ID DMG with:
+
+```sh
+./tool/notarize_macos.sh
+```
+
+The release script:
+
+- builds the Flutter macOS release app;
+- embeds `Wistfare Voice Developer ID` when the profile is installed or supplied
+  by `MACOS_PROVISIONING_PROFILE_PATH`;
+- signs nested Flutter frameworks, bundles, and the app with the first
+  available `Developer ID Application` certificate;
+- creates and signs the DMG;
+- submits the DMG to Apple notarization;
+- staples and validates the ticket.
+
+Local notarization expects a stored notarytool profile named `voice-notary`:
+
+```sh
+xcrun notarytool store-credentials voice-notary \
+  --apple-id you@wistfare.com \
+  --team-id 3GSWBRLMXS \
+  --password <app-specific-password>
+```
+
+GitHub Actions can use `APPLE_ID`, `APPLE_TEAM_ID`, and
+`APPLE_APP_SPECIFIC_PASSWORD` instead of a stored keychain profile.
 
 ## Windows
 
@@ -65,7 +91,7 @@ submissions.
 
 Desktop release hardening still needs platform-specific signing:
 
-- macOS releases need app signing, notarization, and stapling.
+- macOS releases use Developer ID signing, notarization, and stapling.
 - Windows releases should use Authenticode signing.
 - Linux packages should declare runtime dependencies such as libsecret.
 

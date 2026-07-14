@@ -107,7 +107,7 @@ python -m pytest cross_platform/engines/macos_mlx/tests -q
 
 GitHub Actions builds desktop artifacts from version tags:
 
-- macOS DMG from `cross_platform/`.
+- signed and notarized macOS DMG from `cross_platform/`.
 - Windows x64 zip from `cross_platform/`.
 - Linux x64 tarball from `cross_platform/`.
 

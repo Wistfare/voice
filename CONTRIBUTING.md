@@ -104,11 +104,15 @@ git push origin v0.2.0
 
 The release workflow builds:
 
-- macOS DMG.
+- signed and notarized macOS DMG.
 - Windows x64 zip.
 - Linux x64 tarball.
 
-macOS notarization, Windows Authenticode signing, and Linux package hardening can be added when the corresponding signing assets and release policy are ready. Do not commit certificates or private keys.
+The macOS job requires the Wistfare Developer ID certificate and Apple
+notarization credentials in encrypted GitHub secrets. Windows Authenticode
+signing and Linux package hardening are still future release-hardening work. Do
+not commit certificates, private keys, app-specific passwords, provisioning
+profiles with private team metadata, or generated installers.
 
 ## Reporting Issues
 
