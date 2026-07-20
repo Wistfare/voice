@@ -1,0 +1,78 @@
+stages:
+  - verify
+  - build
+  - deploy
+
+default:
+  tags:
+    - wistfare-ci
+
+variables:
+  DOCKER_HOST: "unix:///var/run/docker.sock"
+  GIT_DEPTH: "10"
+  DEPLOY_HOST: "81.17.101.80"
+  DEPLOY_USER: "root"
+  DEPLOY_PATH: "/opt/voice-web"
+
+verify:
+  stage: verify
+  image: node:24-alpine
+  cache:
+    key: "web-$CI_COMMIT_REF_SLUG"
+    paths:
+      - .npm/
+  before_script:
+    - npm ci --cache .npm --prefer-offline
+  script:
+    - npm run lint
+    - npm run build
+    - npm audit --omit=dev --audit-level=high
+
+build:
+  stage: build
+  image: docker:27
+  before_script:
+    - printf '%s' "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    - docker build --pull --tag "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA" .
+    - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA"
+    - docker tag "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA" "$CI_REGISTRY_IMAGE:latest"
+    - docker push "$CI_REGISTRY_IMAGE:latest"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
+deploy_production:
+  stage: deploy
+  image: alpine:3.21
+  environment:
+    name: production
+    url: https://voice.wistfare.com
+  resource_group: voice-web-production
+  before_script:
+    - apk add --no-cache openssh-client
+    - test -n "$DEPLOY_SSH_PRIVATE_KEY_B64"
+    - test -n "$DEPLOY_KNOWN_HOSTS_B64"
+    - install -d -m 700 ~/.ssh
+    - printf '%s' "$DEPLOY_SSH_PRIVATE_KEY_B64" | base64 -d > ~/.ssh/id_ed25519
+    - chmod 600 ~/.ssh/id_ed25519
+    - printf '%s' "$DEPLOY_KNOWN_HOSTS_B64" | base64 -d > ~/.ssh/known_hosts
+    - chmod 600 ~/.ssh/known_hosts
+  script:
+    - install -d -m 700 /tmp/voice-web-deploy-payload
+    - cp deploy/docker-compose.prod.yml /tmp/voice-web-deploy-payload/
+    - cp deploy/remote-deploy.sh /tmp/voice-web-deploy-payload/
+    - printf '%s' "$CI_JOB_TOKEN" > /tmp/voice-web-deploy-payload/.registry-token
+    - chmod 600 /tmp/voice-web-deploy-payload/.registry-token
+    - >-
+      tar -C /tmp/voice-web-deploy-payload -czf - . |
+      ssh "$DEPLOY_USER@$DEPLOY_HOST"
+      "set -eu;
+      install -d -m 700 '$DEPLOY_PATH';
+      tar -xzf - -C '$DEPLOY_PATH';
+      chmod 600 '$DEPLOY_PATH/.registry-token';
+      chmod 700 '$DEPLOY_PATH/remote-deploy.sh';
+      trap 'rm -f \"$DEPLOY_PATH/.registry-token\"' EXIT;
+      docker login -u gitlab-ci-token --password-stdin '$CI_REGISTRY' < '$DEPLOY_PATH/.registry-token';
+      '$DEPLOY_PATH/remote-deploy.sh' '$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA'"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $DEPLOY_SSH_PRIVATE_KEY_B64 && $DEPLOY_KNOWN_HOSTS_B64'

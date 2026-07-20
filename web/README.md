@@ -27,4 +27,4 @@ npm run build
 
 ## Production
 
-`Dockerfile` builds Next.js in standalone mode. The production pipeline publishes an immutable image and `deploy/docker-compose.prod.yml` runs that non-root container on the shared `voice-edge` network for Caddy to proxy.
+`Dockerfile` builds Next.js in standalone mode. The GitLab pipeline verifies the app, publishes an immutable image, deploys it with a health check and rollback, and `deploy/docker-compose.prod.yml` runs that non-root container on the shared `voice-edge` network for Caddy to proxy.
