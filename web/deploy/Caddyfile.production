@@ -1,0 +1,52 @@
+{
+	email ssl@wistfare.com
+}
+
+musics.wistfare.com {
+	handle_path /api/* {
+		reverse_proxy wf-mp-gateway:8080
+	}
+
+	handle {
+		root * /srv/landing
+		file_server
+	}
+
+	encode gzip zstd
+	log {
+		output stdout
+		format console
+	}
+}
+
+api.voice.wistfare.com {
+	reverse_proxy voice-backend:8000
+
+	encode gzip zstd
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+	log {
+		output stdout
+		format console
+	}
+}
+
+voice.wistfare.com {
+	reverse_proxy voice-web:3000
+
+	encode gzip zstd
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+	log {
+		output stdout
+		format console
+	}
+}
